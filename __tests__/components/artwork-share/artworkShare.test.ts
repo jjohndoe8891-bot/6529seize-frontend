@@ -1,4 +1,5 @@
 import {
+  getArtworkCaption,
   getArtworkExportUrl,
   type ArtworkShareDetails,
 } from "@/components/artwork-share/artworkShare";
@@ -42,6 +43,42 @@ describe("getArtworkExportUrl", () => {
 
       expect(url.pathname).toBe(`/api/og-metadata/nfts/${contract}/${tokenId}`);
       expect([...url.searchParams.entries()]).toEqual([["format", "story"]]);
+    }
+  );
+});
+
+describe("getArtworkCaption", () => {
+  const url = "https://6529.io/the-memes/7";
+
+  it.each([
+    ["ar", "بواسطة"],
+    ["fa-IR", "اثر"],
+    ["he-IL", "מאת"],
+    ["ur-PK", "از"],
+  ] as const)(
+    "isolates the artist and the collection in %s, and nothing else",
+    (locale, by) => {
+      expect(getArtworkCaption(artwork({}), locale)).toBe(
+        `Meme #7\n${by} \u2068Artist\u2069 · \u2068The Memes\u2069\n${url}`
+      );
+    }
+  );
+
+  it.each(["ar", "fa-IR", "he-IL", "ur-PK"] as const)(
+    "adds no direction characters in %s when there is no artist",
+    (locale) => {
+      expect(getArtworkCaption(artwork({ artist: " " }), locale)).toBe(
+        `Meme #7\nThe Memes\n${url}`
+      );
+    }
+  );
+
+  it.each(["en-US", "de-DE", "ja-JP"] as const)(
+    "adds no direction characters in %s",
+    (locale) => {
+      expect(getArtworkCaption(artwork({}), locale)).not.toMatch(
+        /[\u2066-\u2069]/u
+      );
     }
   );
 });

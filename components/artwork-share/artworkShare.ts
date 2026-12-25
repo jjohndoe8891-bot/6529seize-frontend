@@ -8,6 +8,7 @@ import {
   MEMES_CONTRACT,
   NEXTGEN_CONTRACT,
 } from "@/constants/constants";
+import { textDirection } from "@/i18n/direction";
 import type { MessageLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 
@@ -44,23 +45,31 @@ export function getArtworkExportUrl(
   );
 }
 
+// The caption is plain text in a textarea and on the clipboard, so <bdi> can't
+// keep two Latin names in right-to-left order. Unicode isolates can.
+function isolateForCaption(value: string, locale: MessageLocale): string {
+  return textDirection(locale) === "rtl" ? `\u2068${value}\u2069` : value;
+}
+
 export function getArtworkCaption(
   artwork: ArtworkShareDetails,
   locale: MessageLocale
 ): string {
   const artist = artwork.artist?.trim();
-  return t(
-    locale,
-    artist
-      ? "artworkShare.captionWithArtist"
-      : "artworkShare.captionWithoutArtist",
-    {
+  const url = getArtworkShareUrl(artwork);
+  if (!artist) {
+    return t(locale, "artworkShare.captionWithoutArtist", {
       title: artwork.title,
-      artist: artist ?? "",
       collection: artwork.collection,
-      url: getArtworkShareUrl(artwork),
-    }
-  );
+      url,
+    });
+  }
+  return t(locale, "artworkShare.captionWithArtist", {
+    title: artwork.title,
+    artist: isolateForCaption(artist, locale),
+    collection: isolateForCaption(artwork.collection, locale),
+    url,
+  });
 }
 
 export function getArtworkExportFilename(
