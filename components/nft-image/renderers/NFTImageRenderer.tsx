@@ -105,16 +105,18 @@ export default function NFTImageRenderer(props: Readonly<BaseRendererProps>) {
         alt={props.nft.name ?? `#${props.nft.id}`}
         onError={withArweaveFallback(({ currentTarget }) => {
           const { nft } = props;
-          const sources = [
-            browserMedia(nft.thumbnail),
-            browserMedia(nft.scaled),
-            browserMedia(nft.image),
-            getMetadataImage(nft),
-          ];
-          const current = sources.lastIndexOf(currentTarget.src);
-          const next = sources
-            .slice(current < 0 ? 3 : current + 1)
-            .find(Boolean);
+          const thumbnail = browserMedia(nft.thumbnail);
+          const scaled = browserMedia(nft.scaled);
+          const original = browserMedia(nft.image);
+          const order =
+            props.showThumbnail || props.showOriginal
+              ? [thumbnail, scaled, original]
+              : [scaled, original, thumbnail];
+          const metadata = getMetadataImage(nft);
+          const sources = [...new Set([...order, metadata])];
+          const current = sources.indexOf(currentTarget.src);
+          const next =
+            current < 0 ? metadata : sources.slice(current + 1).find(Boolean);
           if (next && currentTarget.src !== next) currentTarget.src = next;
         })}
       />

@@ -8,6 +8,7 @@ import React, {
   useLayoutEffect,
   useCallback,
 } from "react";
+import { useEditingDrop } from "@/contexts/EditingDropContext";
 import { observeHeight } from "@/helpers/observeHeight";
 import { DropSize } from "@/helpers/waves/drop.helpers";
 import { useMyStreamActions } from "@/contexts/wave/MyStreamContext";
@@ -79,9 +80,12 @@ export default function VirtualScrollWrapper({
   type,
   suspendLightDropHydration = false,
   rootMargin = "5000px 0px 5000px 0px",
-  keepContentMounted = false,
+  keepContentMounted: pinned = false,
   enableLongContentCollapse = false,
 }: VirtualScrollWrapperProps) {
+  const { editingDropId } = useEditingDrop();
+  // Replacing an active editor with a placeholder discards its draft.
+  const keepContentMounted = pinned || editingDropId === dropId;
   const { fetchAroundSerialNo } = useMyStreamActions();
 
   /**

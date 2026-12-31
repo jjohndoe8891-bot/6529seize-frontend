@@ -13,6 +13,107 @@ import {
   isWaveDropNearViewport,
 } from "@/contexts/wave/drop-visibility";
 
+jest.unmock("lexical");
+jest.mock(
+  "@/components/drops/create/lexical/plugins/emoji/EmojiPlugin",
+  () => () => null
+);
+import EditDropLexical from "@/components/waves/drops/EditDropLexical";
+import { useDropUpdateMutation } from "@/hooks/drops/useDropUpdateMutation";
+import { postDropUpdate } from "@/services/api/signed-drop-writes";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { $getRoot, getNearestEditorFromDOMNode } from "lexical";
+import { waitFor } from "@testing-library/react";
+import type { ApiDrop } from "@/generated/models/ApiDrop";
+import type { ApiUpdateDropRequest } from "@/generated/models/ApiUpdateDropRequest";
+
+jest.mock("@/services/api/signed-drop-writes", () => ({
+  postDropUpdate: jest.fn(),
+}));
+jest.mock("@/components/waves/CreateDropEmojiPicker", () => () => null);
+jest.mock(
+  "@/components/drops/create/lexical/plugins/mentions/MentionsPlugin",
+  () => () => null
+);
+jest.mock(
+  "@/components/drops/create/lexical/plugins/waves/WaveMentionsPlugin",
+  () => () => null
+);
+jest.mock("@/contexts/EditingDropContext", () => ({
+  useEditingDrop: () => ({ editingDropId: "edited" }),
+}));
+const mockToast = jest.fn();
+jest.mock("@/components/auth/Auth", () => ({
+  useAuth: () => ({ setToast: mockToast }),
+}));
+
+function EditingRow() {
+  const { mutate, isSaving } = useDropUpdateMutation("edited");
+  return (
+    <EditDropLexical
+      initialContent="Original"
+      initialMentions={[]}
+      initialGroupMentions={[]}
+      initialWaveMentions={[]}
+      canMentionAll
+      waveId="wave"
+      isSaving={isSaving}
+      onCancel={jest.fn()}
+      onSave={(content) =>
+        mutate({
+          dropId: "edited",
+          currentDrop: { wave: { id: "wave" } } as ApiDrop,
+          request: { parts: [{ content }] } as ApiUpdateDropRequest,
+        })
+      }
+    />
+  );
+}
+
+it.each([true, false])(
+  "retains a failed edit when the row stays visible: %s",
+  async (visible) => {
+    Range.prototype.getBoundingClientRect = () => new DOMRect();
+    mockToast.mockClear();
+    jest.mocked(postDropUpdate).mockRejectedValueOnce(new Error("Offline"));
+    const { container } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <VirtualScrollWrapper
+          scrollContainerRef={{ current: document.createElement("div") }}
+          dropId="edited"
+          dropSerialNo={1}
+          waveId="wave"
+          type={DropSize.FULL}
+        >
+          <EditingRow />
+        </VirtualScrollWrapper>
+      </QueryClientProvider>
+    );
+    act(() => emitResize(container.firstElementChild!, 123));
+    const textbox = () => screen.getByLabelText("Edit message");
+    await waitFor(() => expect(textbox()).toHaveTextContent("Original"));
+    const editor = getNearestEditorFromDOMNode(textbox())!;
+    act(() =>
+      editor.update(
+        () => {
+          $getRoot().select(0, 1).insertText("Revised");
+        },
+        { discrete: true }
+      )
+    );
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+    await waitFor(() =>
+      expect(mockToast).toHaveBeenCalledWith(
+        expect.objectContaining({ type: "error" })
+      )
+    );
+    expect(textbox()).toHaveTextContent("Revised");
+    act(() => intersectionCb([{ isIntersecting: visible }]));
+    act(() => intersectionCb([{ isIntersecting: true }]));
+    await waitFor(() => expect(textbox()).toHaveTextContent("Revised"));
+  }
+);
+
 jest.useFakeTimers();
 
 const observe = jest.fn();
