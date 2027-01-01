@@ -9,6 +9,7 @@ import CommonTabs from "@/components/utils/select/tabs/CommonTabs";
 import { useIdentityImages } from "@/hooks/useIdentityImages";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
+import { isMediaHostUrl } from "@/lib/chain-identity/profileFieldChecks";
 import { parseContentCid } from "@/lib/identity-content/contentCid";
 import type { PublicationContext } from "@/lib/identity-content/publication";
 import { HELP, LABEL, ROW } from "./IdentityFormPanel";
@@ -205,8 +206,11 @@ export default function ProfileMediaEditor({
   );
   const picturePreview = useProfileImagePreview();
   const bannerPreview = useProfileImagePreview();
+  // The move from 6529.io copied pictures as links to its media host.
+  const linkedPicture = isMediaHostUrl(draft.avatar) ? draft.avatar : null;
   const pictureSrc =
-    picturePreview.src ?? (picture?.kind === "shown" ? picture.src : null);
+    picturePreview.src ??
+    (picture?.kind === "shown" ? picture.src : linkedPicture);
   const bannerSrc =
     bannerPreview.src ??
     (bannerImage?.kind === "shown" ? bannerImage.src : null);
