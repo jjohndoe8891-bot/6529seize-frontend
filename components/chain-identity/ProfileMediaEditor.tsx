@@ -9,6 +9,7 @@ import CommonTabs from "@/components/utils/select/tabs/CommonTabs";
 import { useIdentityImages } from "@/hooks/useIdentityImages";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
+import { isMediaHostUrl } from "@/lib/chain-identity/profileFieldChecks";
 import { parseContentCid } from "@/lib/identity-content/contentCid";
 import type { PublicationContext } from "@/lib/identity-content/publication";
 import { HELP, LABEL, ROW } from "./IdentityFormPanel";
@@ -198,7 +199,11 @@ export default function ProfileMediaEditor({
   onBusy,
 }: Props) {
   const { locale } = context;
+  // A banner saved as a media-host link counts as an image, the way the
+  // checks accept it and the profile page shows it (#5788).
+  const bannerLink = (value: string) => isMediaHostUrl(value);
   const banner = parseContentCid(draft.banner1);
+  const hasBannerImage = banner !== null || bannerLink(draft.banner1);
   const { picture, bannerImage } = useIdentityImages(
     parseContentCid(draft.avatar),
     banner
@@ -209,7 +214,11 @@ export default function ProfileMediaEditor({
     picturePreview.src ?? (picture?.kind === "shown" ? picture.src : null);
   const bannerSrc =
     bannerPreview.src ??
-    (bannerImage?.kind === "shown" ? bannerImage.src : null);
+    (bannerImage?.kind === "shown"
+      ? bannerImage.src
+      : bannerLink(draft.banner1)
+        ? draft.banner1
+        : null);
   const gradient =
     HEX_COLOR.test(draft.banner1) && HEX_COLOR.test(draft.banner2)
       ? `linear-gradient(45deg, ${draft.banner1}, ${draft.banner2})`
@@ -218,8 +227,11 @@ export default function ProfileMediaEditor({
   // The document may arrive after the first render. Follow it until the
   // owner chooses a tab, without editing the draft on a tab change.
   const [selected, setSelected] = useState<BannerTab | null>(null);
-  const showTabs = canUpload || banner !== null;
-  const initialTab = parseContentCid(saved.banner1) ? "image" : "gradient";
+  const showTabs = canUpload || hasBannerImage;
+  const initialTab =
+    parseContentCid(saved.banner1) || bannerLink(saved.banner1)
+      ? "image"
+      : "gradient";
   const active = showTabs ? (selected ?? initialTab) : "gradient";
   const gradientLabel = t(locale, "chainIdentity.profile.bannerGradient");
   const imageLabel = t(locale, "chainIdentity.profile.bannerImage");
@@ -234,7 +246,7 @@ export default function ProfileMediaEditor({
     };
     const hasImage = isPicture
       ? !!draft.avatar
-      : banner !== null || problems.has("banner1");
+      : hasBannerImage || problems.has("banner1");
     const removeButton = hasImage && (
       <Button
         variant="ghost"
@@ -385,7 +397,7 @@ export default function ProfileMediaEditor({
                   locale={locale}
                   onChange={(value) =>
                     edit(
-                      banner && value
+                      hasBannerImage && value
                         ? { banner1: "", banner2: value }
                         : { banner2: value }
                     )
