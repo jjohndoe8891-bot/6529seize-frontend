@@ -27,6 +27,7 @@ jest.mock("@/components/auth/authContext", () => ({
 
 jest.mock("wagmi/actions", () => ({
   getAccount: jest.fn(() => ({ address: mockWagmiAddress })),
+  watchAccount: jest.fn(() => () => undefined),
 }));
 
 let mockConnected: Partial<ApiIdentity> | null;

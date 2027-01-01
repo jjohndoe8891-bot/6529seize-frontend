@@ -54,7 +54,7 @@ function ProfileGrantCard({
 /** Why the grant form is not offered, in words. */
 const stopText = (
   locale: SupportedLocale,
-  stop: NonNullable<ReturnType<typeof useProxyTdhSigner>["stop"]>
+  stop: ReturnType<typeof useProxyTdhSigner>["stop"]
 ): string => {
   switch (stop) {
     case "no-wallet":
@@ -66,7 +66,6 @@ const stopText = (
     case "proxy":
       return t(locale, "proxyTdh.write.switchWallet");
     case "loading":
-    case "chain-off":
       return t(locale, "proxyTdh.grant.loading");
     default:
       return t(locale, "proxyTdh.write.noWallet");
@@ -86,6 +85,7 @@ export default function ProxyTdhGrantEntry({
   const { wallet, identity, stop } = useProxyTdhSigner();
   const locale = useBrowserLocale();
   if (recipient && !isHandle(recipient.handle.toLowerCase())) return null;
+  if (stop === "chain-off") return null;
   if (!wallet) {
     return (
       <p className="tw-m-0 tw-text-sm tw-leading-5 tw-text-iron-400">

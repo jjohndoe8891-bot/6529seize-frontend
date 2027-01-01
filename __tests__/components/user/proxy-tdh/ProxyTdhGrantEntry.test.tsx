@@ -26,6 +26,7 @@ jest.mock("@/components/auth/authContext", () => ({
 
 jest.mock("wagmi/actions", () => ({
   getAccount: jest.fn(() => ({ address: mockWagmiAddress })),
+  watchAccount: jest.fn(() => () => undefined),
 }));
 
 jest.mock("@/hooks/useBrowserLocale", () => ({
@@ -118,9 +119,9 @@ describe("ProxyTdhGrantEntry when the wallet cannot sign", () => {
     expect(container.textContent).not.toContain("noWallet");
   });
 
-  it("shows the loading reason when the chain feature is off", () => {
+  it("shows nothing when the chain feature is off", () => {
     setTestPublicEnv({ NEXT_PUBLIC_FEATURE_CHAIN_IDENTITY: "false" });
     const { container } = mount();
-    expect(container.textContent).toBe("proxyTdh.grant.loading");
+    expect(container.textContent).toBe("");
   });
 });

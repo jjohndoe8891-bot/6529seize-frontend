@@ -1,8 +1,8 @@
 "use client";
 
-import { useContext } from "react";
+import { useCallback, useContext, useSyncExternalStore } from "react";
 import { WagmiContext } from "wagmi";
-import { getAccount } from "wagmi/actions";
+import { getAccount, watchAccount } from "wagmi/actions";
 import type { Hex } from "viem";
 import { useAuth } from "@/components/auth/authContext";
 import { isChainIdentityEnabled } from "@/lib/chain-identity/config";
@@ -49,6 +49,16 @@ export interface ProxyTdhSigner {
 export function useProxyTdhSigner(): ProxyTdhSigner {
   const { connectedProfile, activeProfileProxy, fetchingProfile } = useAuth();
   const config = useContext(WagmiContext);
+  const subscribe = useCallback(
+    (onChange: () => void) =>
+      config ? watchAccount(config, { onChange }) : () => undefined,
+    [config]
+  );
+  const address = useSyncExternalStore(
+    subscribe,
+    () => (config ? getAccount(config).address : undefined),
+    () => undefined
+  );
   const identity = connectedProfile ?? null;
 
   if (!isChainIdentityEnabled()) {
@@ -63,10 +73,6 @@ export function useProxyTdhSigner(): ProxyTdhSigner {
   if (activeProfileProxy) {
     return { wallet: null, identity, stop: "proxy" };
   }
-  if (config === null || config === undefined) {
-    return { wallet: null, identity, stop: "no-wallet" };
-  }
-  const address = getAccount(config).address;
   if (address === undefined) {
     return { wallet: null, identity, stop: "no-wallet" };
   }
