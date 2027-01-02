@@ -118,7 +118,10 @@ export function useGrantRepWrite(profile: ApiIdentity) {
     // refreshes once the rating's block is final.
     savedToast: (title: string) =>
       ratingSavedToast(locale, title, chainWrite !== null),
-    refresh: (refresh: () => Promise<unknown>) =>
-      refreshRatings(chainWrite !== null, refresh),
+    // A rating in a block is done: its refresh never holds the form open.
+    refresh: async (refresh: () => Promise<unknown>): Promise<void> => {
+      const refreshed = refreshRatings(chainWrite !== null, refresh);
+      if (!chainWrite) await refreshed;
+    },
   };
 }
